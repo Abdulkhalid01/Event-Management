@@ -1,0 +1,34 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const env = {
+  port: Number(process.env.PORT) || 5000,
+  nodeEnv: process.env.NODE_ENV || 'development',
+  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/event_management_platform',
+  jwtSecret: process.env.JWT_SECRET || 'dev_org_jwt_secret_change_in_production_2026',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  adminJwtSecret: process.env.ADMIN_JWT_SECRET || 'dev_admin_jwt_secret_change_in_production_2026',
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  serverUrl: process.env.SERVER_URL || 'http://localhost:5000',
+  smtp: {
+    host: process.env.SMTP_HOST || '',
+    port: Number(process.env.SMTP_PORT) || 587,
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || '"EventHub Platform" <noreply@eventhub.local>',
+  },
+  adminSeed: {
+    email: process.env.ADMIN_EMAIL || 'admin@eventhub.local',
+    password: process.env.ADMIN_PASSWORD || 'Admin@123456',
+    name: process.env.ADMIN_NAME || 'Platform Administrator',
+  },
+};
+
+export default env;
