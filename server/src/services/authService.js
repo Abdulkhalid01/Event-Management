@@ -5,6 +5,7 @@ import Organization from '../models/Organization.js';
 import Event from '../models/Event.js';
 import Registration from '../models/Registration.js';
 import { ApiError } from '../utils/ApiError.js';
+import { safeDeleteCloudinaryAsset } from './mediaService.js';
 
 export function signOrganizationToken(organizationId) {
   return jwt.sign(
@@ -14,7 +15,7 @@ export function signOrganizationToken(organizationId) {
   );
 }
 
-export async function registerOrganization(payload, logoUrl = '') {
+export async function registerOrganization(payload, logoMedia = { imageUrl: '', publicId: '' }) {
   const existing = await Organization.findOne({ email: payload.email.toLowerCase() });
   if (existing) {
     throw new ApiError(409, 'An organization with this email is already registered.');
@@ -23,12 +24,20 @@ export async function registerOrganization(payload, logoUrl = '') {
   const salt = await bcrypt.genSalt(10);
   const passwordHash = await bcrypt.hash(payload.password, salt);
 
+  const logoUrl = typeof logoMedia === 'string' ? logoMedia : logoMedia?.imageUrl || '';
+  const logoPublicId = typeof logoMedia === 'string' ? '' : logoMedia?.publicId || '';
+
   const organization = await Organization.create({
     name: payload.name,
     email: payload.email.toLowerCase(),
     phone: payload.phone,
     passwordHash,
     logoUrl,
+    logoPublicId,
+    logo: {
+      imageUrl: logoUrl,
+      publicId: logoPublicId,
+    },
     description: payload.description || '',
   });
 
@@ -59,12 +68,32 @@ export async function loginOrganization({ email, password }) {
   return { organization: safeOrg, token };
 }
 
-export async function updateOrganizationProfile(organizationId, updates, newLogoUrl = null) {
+export async function updateOrganizationProfile(organizationId, updates, newLogoMedia = null) {
+  const existingOrg = await Organization.findById(organizationId);
+  if (!existingOrg) {
+    throw new ApiError(404, 'Organization not found.');
+  }
+
+  const oldPublicId = existingOrg.logoPublicId || existingOrg.logo?.publicId || '';
+  const shouldRemoveLogo = updates.removeLogo === true || updates.removeLogo === 'true';
+
   const allowedUpdates = {};
   if (updates.name !== undefined) allowedUpdates.name = updates.name;
   if (updates.phone !== undefined) allowedUpdates.phone = updates.phone;
   if (updates.description !== undefined) allowedUpdates.description = updates.description;
-  if (newLogoUrl) allowedUpdates.logoUrl = newLogoUrl;
+
+  if (newLogoMedia?.imageUrl) {
+    allowedUpdates.logoUrl = newLogoMedia.imageUrl;
+    allowedUpdates.logoPublicId = newLogoMedia.publicId || '';
+    allowedUpdates.logo = {
+      imageUrl: newLogoMedia.imageUrl,
+      publicId: newLogoMedia.publicId || '',
+    };
+  } else if (shouldRemoveLogo) {
+    allowedUpdates.logoUrl = '';
+    allowedUpdates.logoPublicId = '';
+    allowedUpdates.logo = { imageUrl: '', publicId: '' };
+  }
 
   const updated = await Organization.findByIdAndUpdate(
     organizationId,
@@ -72,9 +101,11 @@ export async function updateOrganizationProfile(organizationId, updates, newLogo
     { new: true, runValidators: true }
   );
 
-  if (!updated) {
-    throw new ApiError(404, 'Organization not found.');
+  // Delete replaced/removed logo from Cloudinary ONLY after MongoDB update succeeds
+  if ((newLogoMedia?.imageUrl || shouldRemoveLogo) && oldPublicId && oldPublicId !== newLogoMedia?.publicId) {
+    await safeDeleteCloudinaryAsset(oldPublicId);
   }
+
   return updated;
 }
 

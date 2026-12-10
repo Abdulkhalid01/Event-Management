@@ -10,5 +10,8 @@ router.post(
   publicRegistrationRateLimiter,
   publicController.registerForEvent
 );
+router.get('/events/:slug/registrations/:registrationId', publicController.getPublicTicket);
+router.get('/tickets/:registrationId/verify', publicController.verifyTicket);
+router.post('/tickets/verify', publicController.verifyTicket);
 
 export default router;

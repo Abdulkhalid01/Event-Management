@@ -1,5 +1,6 @@
 export function DynamicFieldInput({ field, value, onChange, error, disabled = false }) {
   const inputId = `field_${field.id}`;
+  const inputClass = `input-base ${error ? 'input-error' : ''}`;
 
   const renderControl = () => {
     switch (field.type) {
@@ -12,7 +13,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder || ''}
             disabled={disabled}
-            className="input-base"
+            className={inputClass}
           />
         );
 
@@ -23,7 +24,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
-            className="input-base"
+            className={inputClass}
           >
             <option value="">{field.placeholder || 'Select an option'}</option>
             {(field.options || []).map((opt, idx) => (
@@ -38,7 +39,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
         return (
           <div className="space-y-2 pt-1">
             {(field.options || []).map((opt, idx) => (
-              <label key={idx} className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <label key={idx} className="flex cursor-pointer items-center gap-2.5 text-sm text-[#1E293B]">
                 <input
                   type="radio"
                   name={inputId}
@@ -46,7 +47,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
                   checked={value === opt}
                   onChange={() => onChange(opt)}
                   disabled={disabled}
-                  className="h-4 w-4 border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="h-4 w-4 border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                 />
                 <span>{opt}</span>
               </label>
@@ -60,7 +61,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
           return (
             <div className="space-y-2 pt-1">
               {field.options.map((opt, idx) => (
-                <label key={idx} className="flex cursor-pointer items-center gap-2.5 text-sm">
+                <label key={idx} className="flex cursor-pointer items-center gap-2.5 text-sm text-[#1E293B]">
                   <input
                     type="checkbox"
                     checked={selected.includes(opt)}
@@ -72,7 +73,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
                       }
                     }}
                     disabled={disabled}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
                   />
                   <span>{opt}</span>
                 </label>
@@ -81,14 +82,14 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
           );
         }
         return (
-          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm">
+          <label className="flex cursor-pointer items-center gap-2.5 pt-1 text-sm text-[#1E293B]">
             <input
               id={inputId}
               type="checkbox"
               checked={Boolean(value)}
               onChange={(e) => onChange(e.target.checked)}
               disabled={disabled}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="h-4 w-4 rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
             />
             <span>{field.placeholder || 'Yes, I confirm'}</span>
           </label>
@@ -113,7 +114,7 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder || ''}
             disabled={disabled}
-            className="input-base"
+            className={inputClass}
           />
         );
       }
@@ -122,12 +123,12 @@ export function DynamicFieldInput({ field, value, onChange, error, disabled = fa
 
   return (
     <div>
-      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-slate-700">
+      <label htmlFor={inputId} className="mb-1.5 block text-sm font-medium text-[#1E293B]">
         {field.label}
-        {field.required && <span className="ml-1 text-rose-500">*</span>}
+        {field.required && <span className="ml-1 text-[#DC2626]">*</span>}
       </label>
       {renderControl()}
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs font-medium text-[#DC2626]">{error}</p>}
     </div>
   );
 }

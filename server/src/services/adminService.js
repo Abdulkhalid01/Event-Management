@@ -16,8 +16,16 @@ export function signAdminToken(adminId) {
 }
 
 export async function ensureSeedAdmin() {
-  const existing = await Admin.findOne({ email: env.adminSeed.email.toLowerCase() });
-  if (existing) return existing;
+  const existing = await Admin.findOne({ email: env.adminSeed.email.toLowerCase() }).select('+passwordHash');
+  if (existing) {
+    const matchesSeed = await bcrypt.compare(env.adminSeed.password, existing.passwordHash);
+    if (!matchesSeed) {
+      existing.passwordHash = await bcrypt.hash(env.adminSeed.password, 10);
+      existing.name = env.adminSeed.name;
+      await existing.save();
+    }
+    return existing;
+  }
 
   const passwordHash = await bcrypt.hash(env.adminSeed.password, 10);
   return Admin.create({

@@ -1,11 +1,12 @@
 const STATUS_STYLES = {
-  Published: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Published: 'bg-green-50 text-[#16A34A] border-green-200',
+  Pending: 'bg-amber-50 text-amber-700 border-amber-200',
   Draft: 'bg-amber-50 text-amber-700 border-amber-200',
-  Unpublished: 'bg-slate-100 text-slate-700 border-slate-200',
-  Cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
-  Confirmed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Inactive: 'bg-rose-50 text-rose-700 border-rose-200',
+  Unpublished: 'bg-slate-100 text-[#64748B] border-slate-200',
+  Cancelled: 'bg-red-50 text-[#DC2626] border-red-200',
+  Confirmed: 'bg-green-50 text-[#16A34A] border-green-200',
+  Active: 'bg-green-50 text-[#16A34A] border-green-200',
+  Inactive: 'bg-red-50 text-[#DC2626] border-red-200',
 };
 
 export function StatusBadge({ status }) {

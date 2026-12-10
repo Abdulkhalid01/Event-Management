@@ -1,5 +1,12 @@
 import crypto from 'crypto';
 
+export const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
+export const PHONE_REGEX = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,16}$/;
+
+export function escapeRegex(value) {
+  return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export function slugifyText(text) {
   return String(text || '')
     .toLowerCase()

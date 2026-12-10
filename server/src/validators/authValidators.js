@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,16}$/;
+import { PHONE_REGEX } from '../utils/identifiers.js';
 
 export const registerOrgSchema = z.object({
   name: z
@@ -16,7 +15,7 @@ export const registerOrgSchema = z.object({
   phone: z
     .string({ required_error: 'Phone number is required' })
     .trim()
-    .regex(phoneRegex, 'Please provide a valid phone number'),
+    .regex(PHONE_REGEX, 'Please provide a valid phone number'),
   password: z
     .string({ required_error: 'Password is required' })
     .min(8, 'Password must be at least 8 characters')
@@ -48,11 +47,14 @@ export const updateProfileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(phoneRegex, 'Please provide a valid phone number')
+    .regex(PHONE_REGEX, 'Please provide a valid phone number')
     .optional(),
   description: z
     .string()
     .trim()
     .max(1500, 'Description cannot exceed 1500 characters')
+    .optional(),
+  removeLogo: z
+    .union([z.boolean(), z.enum(['true', 'false'])])
     .optional(),
 });

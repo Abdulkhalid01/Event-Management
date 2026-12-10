@@ -3,12 +3,9 @@ import Event from '../models/Event.js';
 import Registration from '../models/Registration.js';
 import Organization from '../models/Organization.js';
 import { ApiError } from '../utils/ApiError.js';
-import { generateRegistrationCode } from '../utils/identifiers.js';
+import { EMAIL_REGEX, PHONE_REGEX, escapeRegex, generateRegistrationCode } from '../utils/identifiers.js';
 import { sendRegistrationConfirmationEmail } from './emailService.js';
 import { getOwnedEventOrThrow } from './eventService.js';
-
-const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
-const PHONE_REGEX = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,16}$/;
 
 function validateAndNormalizeDynamicAnswers(formSchema, rawAnswers = {}, fallbackEmail = '') {
   const validationErrors = [];
@@ -179,6 +176,7 @@ export async function getPublicEventBySlug(slug) {
     contactPhone: event.contactPhone,
     bannerUrl: event.bannerUrl,
     logoUrl: event.logoUrl,
+    images: event.images || [],
     status: event.status,
     registrationsOpen: event.registrationsOpen,
     maxRegistrations: event.maxRegistrations,
@@ -374,7 +372,7 @@ function buildRegistrationFilter(eventId, organizationId, query = {}) {
   const filter = { eventId, organizationId };
 
   if (query.search && query.search.trim()) {
-    const regex = new RegExp(query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const regex = new RegExp(escapeRegex(query.search.trim()), 'i');
     filter.$or = [
       { participantName: regex },
       { participantEmail: regex },
@@ -505,5 +503,138 @@ export async function exportEventRegistrationsCsv(eventId, organizationId, query
   return {
     filename: `${event.slug}-registrations.csv`,
     csvContent,
+  };
+}
+
+function formatPublicTicketPayload(registration, event) {
+  return {
+    registrationId: registration.registrationId,
+    eventId: event._id,
+    eventTitle: event.title,
+    eventSlug: event.slug,
+    eventDate: event.eventDate,
+    startTime: event.startTime || '',
+    endTime: event.endTime || '',
+    venue: event.venue || '',
+    eventType: event.eventType,
+    organizerName: event.organizerName || '',
+    ticketCategoryName: registration.ticketCategoryName,
+    status: registration.status,
+    registeredAt: registration.registeredAt,
+  };
+}
+
+export async function getPublicRegistrationTicket(slug, registrationIdParam) {
+  const cleanRegId = String(registrationIdParam || '').trim();
+  if (!cleanRegId) {
+    throw new ApiError(400, 'Registration ID is required.');
+  }
+
+  const event = await Event.findOne({ slug: String(slug || '').toLowerCase() }).lean();
+  if (!event) {
+    throw new ApiError(404, 'Event not found.');
+  }
+
+  const registration = await Registration.findOne({
+    registrationId: cleanRegId,
+    eventId: event._id,
+  }).lean();
+
+  if (!registration) {
+    throw new ApiError(404, 'Ticket registration not found for this event.');
+  }
+
+  return formatPublicTicketPayload(registration, event);
+}
+
+function parseScannedQrInput({ registrationId, eventSlug, qrData }) {
+  let resolvedId = registrationId ? String(registrationId).trim() : '';
+  let resolvedSlug = eventSlug ? String(eventSlug).trim().toLowerCase() : '';
+
+  if (qrData && typeof qrData === 'string') {
+    const trimmed = qrData.trim();
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed.registrationId) resolvedId = String(parsed.registrationId).trim();
+        if (parsed.eventSlug) resolvedSlug = String(parsed.eventSlug).trim().toLowerCase();
+      } catch {
+        // Fallback to string parsing below
+      }
+    } else if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('/')) {
+      try {
+        const parsedUrl = new URL(trimmed, 'http://localhost');
+        const match = parsedUrl.pathname.match(/\/tickets\/([^/]+)\/verify/i);
+        if (match?.[1]) resolvedId = decodeURIComponent(match[1]).trim();
+        const querySlug = parsedUrl.searchParams.get('event');
+        if (querySlug) resolvedSlug = querySlug.trim().toLowerCase();
+      } catch {
+        // Fallback to raw ID
+      }
+    } else if (!resolvedId) {
+      resolvedId = trimmed;
+    }
+  }
+
+  return { registrationId: resolvedId, eventSlug: resolvedSlug };
+}
+
+export async function verifyPublicTicket({ registrationId, eventSlug, qrData }) {
+  const parsed = parseScannedQrInput({ registrationId, eventSlug, qrData });
+  if (!parsed.registrationId) {
+    throw new ApiError(400, 'Valid registration ID or QR code payload is required.');
+  }
+
+  const registration = await Registration.findOne({
+    registrationId: parsed.registrationId,
+  }).lean();
+
+  if (!registration) {
+    return {
+      valid: false,
+      reason: 'Ticket not found.',
+      ticket: null,
+    };
+  }
+
+  const event = await Event.findById(registration.eventId).lean();
+  if (!event) {
+    return {
+      valid: false,
+      reason: 'Associated event not found.',
+      ticket: null,
+    };
+  }
+
+  if (parsed.eventSlug && event.slug.toLowerCase() !== parsed.eventSlug) {
+    return {
+      valid: false,
+      reason: 'Ticket does not match the specified event.',
+      ticket: null,
+    };
+  }
+
+  const ticket = formatPublicTicketPayload(registration, event);
+
+  if (event.takenDownByAdmin || event.status === 'Cancelled') {
+    return {
+      valid: false,
+      reason: 'This event has been cancelled or removed.',
+      ticket,
+    };
+  }
+
+  if (registration.status !== 'Confirmed') {
+    return {
+      valid: false,
+      reason: `Ticket status is ${registration.status}.`,
+      ticket,
+    };
+  }
+
+  return {
+    valid: true,
+    reason: 'Ticket is valid and confirmed.',
+    ticket,
   };
 }

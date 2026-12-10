@@ -70,8 +70,8 @@ export function EventListPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Events</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-[#14213D]">My Events</h1>
+          <p className="mt-1 text-sm text-[#64748B]">
             Manage event details, landing pages, forms, tickets, and participants.
           </p>
         </div>
@@ -84,7 +84,7 @@ export function EventListPage() {
       {/* Filters */}
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
           <input
             type="text"
             value={search}
@@ -100,10 +100,10 @@ export function EventListPage() {
               key={status}
               type="button"
               onClick={() => setStatusFilter(status)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 statusFilter === status
-                  ? 'bg-indigo-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-[#14213D] text-white'
+                  : 'border border-slate-200 bg-white text-[#64748B] hover:bg-slate-50 hover:text-[#1E293B]'
               }`}
             >
               {status}
@@ -116,7 +116,7 @@ export function EventListPage() {
         <LoadingState message="Loading your events..." />
       ) : error ? (
         <div className="card p-6 text-center">
-          <p className="text-sm text-rose-600">{error}</p>
+          <p className="text-sm font-medium text-[#DC2626]">{error}</p>
           <button type="button" onClick={loadEvents} className="btn-secondary mt-3">
             Retry
           </button>
@@ -139,14 +139,19 @@ export function EventListPage() {
       ) : (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {events.map((ev) => (
-            <div key={ev._id} className="card flex flex-col overflow-hidden">
-              <div className="relative h-40 bg-gradient-to-br from-indigo-600 to-sky-500">
-                {ev.bannerUrl && (
+            <div key={ev._id} className="card flex flex-col overflow-hidden transition-shadow hover:shadow-md">
+              <div className="relative h-40 bg-[#14213D]">
+                {ev.bannerUrl ? (
                   <img
                     src={getMediaUrl(ev.bannerUrl)}
                     alt={ev.title}
+                    loading="lazy"
                     className="h-full w-full object-cover"
                   />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-white/25">
+                    <CalendarDays className="h-12 w-12" />
+                  </div>
                 )}
                 <div className="absolute right-3 top-3">
                   <StatusBadge status={ev.status} />
@@ -154,25 +159,25 @@ export function EventListPage() {
               </div>
 
               <div className="flex flex-1 flex-col p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
                   {ev.category} • {ev.eventType}
                 </span>
-                <h3 className="mt-1 line-clamp-1 text-lg font-bold text-slate-900">{ev.title}</h3>
-                <p className="mt-1 line-clamp-2 text-sm text-slate-500">{ev.description}</p>
+                <h3 className="mt-1 line-clamp-1 text-lg font-bold text-[#1E293B]">{ev.title}</h3>
+                <p className="mt-1 line-clamp-2 text-sm text-[#64748B]">{ev.description}</p>
 
-                <div className="mt-4 space-y-1.5 text-xs text-slate-600">
+                <div className="mt-4 space-y-1.5 text-xs text-[#64748B]">
                   <div className="flex items-center gap-2">
-                    <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                    <CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
                     <span>
                       {formatDate(ev.eventDate)} • {ev.startTime} - {ev.endTime}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
                     <span className="truncate">{ev.venue}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Users className="h-3.5 w-3.5 text-slate-400" />
+                    <Users className="h-3.5 w-3.5 shrink-0 text-[#64748B]" />
                     <span>
                       {ev.totalRegistrations} / {ev.maxRegistrations} registered
                     </span>
@@ -195,6 +200,7 @@ export function EventListPage() {
                       rel="noreferrer"
                       className="btn-secondary py-2 px-3 text-xs"
                       title="View Public Landing Page"
+                      aria-label={`View public page for ${ev.title}`}
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
@@ -203,8 +209,9 @@ export function EventListPage() {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(ev)}
-                    className="rounded-lg border border-rose-200 p-2 text-rose-600 hover:bg-rose-50"
+                    className="rounded-lg border border-red-200 p-2 text-[#DC2626] transition-colors hover:bg-red-50"
                     title="Delete event"
+                    aria-label={`Delete ${ev.title}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

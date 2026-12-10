@@ -24,24 +24,24 @@ export function ConfirmDialog({
           <div className="flex items-center gap-3">
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                variant === 'danger' ? 'bg-rose-100 text-rose-600' : 'bg-amber-100 text-amber-600'
+                variant === 'danger' ? 'bg-red-50 text-[#DC2626]' : 'bg-amber-50 text-amber-600'
               }`}
             >
               <AlertTriangle className="h-5 w-5" />
             </div>
-            <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
+            <h3 className="text-lg font-semibold text-[#1E293B]">{title}</h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#1E293B]"
             aria-label="Close dialog"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-3 text-sm leading-relaxed text-slate-600">{message}</p>
+        <p className="mt-3 text-sm leading-relaxed text-[#64748B]">{message}</p>
 
         <div className="mt-6 flex justify-end gap-3">
           <button type="button" onClick={onCancel} disabled={loading} className="btn-secondary">

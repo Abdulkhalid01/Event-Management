@@ -1,4 +1,4 @@
-import api from './api';
+import api, { buildMultipartConfig } from './api';
 
 export async function fetchEvents(params = {}) {
   const { data } = await api.get('/events', { params });
@@ -10,17 +10,13 @@ export async function fetchEventById(id) {
   return data.data.event;
 }
 
-export async function createEvent(formData) {
-  const { data } = await api.post('/events', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export async function createEvent(formData, onUploadProgress) {
+  const { data } = await api.post('/events', formData, buildMultipartConfig(onUploadProgress));
   return data.data.event;
 }
 
-export async function updateEvent(id, formData) {
-  const { data } = await api.put(`/events/${id}`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export async function updateEvent(id, formData, onUploadProgress) {
+  const { data } = await api.put(`/events/${id}`, formData, buildMultipartConfig(onUploadProgress));
   return data.data.event;
 }
 
@@ -29,13 +25,25 @@ export async function deleteEvent(id) {
   return data.data;
 }
 
-export async function uploadEventAsset(file) {
+export async function uploadEventAsset(file, onUploadProgress) {
   const formData = new FormData();
   formData.append('image', file);
-  const { data } = await api.post('/events/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
+  const { data } = await api.post(
+    '/events/upload',
+    formData,
+    buildMultipartConfig(onUploadProgress)
+  );
+  return {
+    imageUrl: data.data.imageUrl || data.data.url,
+    publicId: data.data.publicId || '',
+  };
+}
+
+export async function deleteEventMedia(publicId) {
+  const { data } = await api.delete('/events/media', {
+    data: { publicId },
   });
-  return data.data.url;
+  return data.data;
 }
 
 export async function saveLandingPageConfig(id, config) {

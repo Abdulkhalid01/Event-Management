@@ -12,6 +12,7 @@ const landingSectionSchema = new mongoose.Schema(
     subtitle: { type: String, default: '', trim: true, maxlength: 240 },
     content: { type: String, default: '', trim: true, maxlength: 4000 },
     imageUrl: { type: String, default: '' },
+    publicId: { type: String, default: '' },
     items: { type: [mongoose.Schema.Types.Mixed], default: [] },
     isVisible: { type: Boolean, default: true },
   },
@@ -130,9 +131,29 @@ const eventSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    bannerPublicId: {
+      type: String,
+      default: '',
+    },
     logoUrl: {
       type: String,
       default: '',
+    },
+    logoPublicId: {
+      type: String,
+      default: '',
+    },
+    images: {
+      type: [
+        new mongoose.Schema(
+          {
+            imageUrl: { type: String, required: true, trim: true },
+            publicId: { type: String, default: '', trim: true },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
     },
     status: {
       type: String,
@@ -168,6 +189,7 @@ const eventSchema = new mongoose.Schema(
       description: { type: String, default: '' },
       highlights: { type: [String], default: [] },
       bannerUrl: { type: String, default: '' },
+      bannerPublicId: { type: String, default: '' },
       theme: {
         primaryColor: { type: String, default: '#4F46E5' },
         accentColor: { type: String, default: '#0EA5E9' },

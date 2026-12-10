@@ -36,7 +36,11 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (statusCode >= 500 && env.nodeEnv !== 'test') {
-    console.error('Unhandled error:', err);
+    if (err?.isOperational) {
+      console.error(`[${statusCode}] ${message}`);
+    } else {
+      console.error('Unhandled error:', err);
+    }
   }
 
   res.status(statusCode).json({

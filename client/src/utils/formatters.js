@@ -10,6 +10,13 @@ export function formatDateTime(date) {
   return dayjs(date).format('MMM D, YYYY • h:mm A');
 }
 
+export function formatEventTimeRange(startTime, endTime) {
+  if (startTime && endTime) return `${startTime} - ${endTime}`;
+  if (startTime) return startTime;
+  if (endTime) return endTime;
+  return 'Time to be announced';
+}
+
 export function toInputDate(date) {
   if (!date) return '';
   return dayjs(date).format('YYYY-MM-DD');

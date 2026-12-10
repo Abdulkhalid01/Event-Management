@@ -1,9 +1,11 @@
-import api from './api';
+import api, { buildMultipartConfig } from './api';
 
-export async function registerOrganization(formData) {
-  const { data } = await api.post('/auth/register', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export async function registerOrganization(formData, onUploadProgress) {
+  const { data } = await api.post(
+    '/auth/register',
+    formData,
+    buildMultipartConfig(onUploadProgress)
+  );
   return data.data;
 }
 
@@ -21,10 +23,12 @@ export async function fetchCurrentOrganization() {
   return data.data.organization;
 }
 
-export async function updateOrganizationProfile(formData) {
-  const { data } = await api.put('/organization/profile', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+export async function updateOrganizationProfile(formData, onUploadProgress) {
+  const { data } = await api.put(
+    '/organization/profile',
+    formData,
+    buildMultipartConfig(onUploadProgress)
+  );
   return data.data.organization;
 }
 

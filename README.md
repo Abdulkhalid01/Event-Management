@@ -163,6 +163,7 @@ See [`.env.example`](.env.example) for the full template.
 | `CLIENT_URL` | Allowed CORS frontend origin(s), comma-separated |
 | `SERVER_URL` | Backend base URL |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional SMTP credentials for Nodemailer (falls back to JSON preview transport in local dev when omitted) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary credentials for uploading and managing event banners, event photos, and organization logos |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Seed credentials for the platform admin |
 
 ### Client (`client/.env`)
@@ -256,6 +257,6 @@ See [`.env.example`](.env.example) for the full template.
 - Bonus Admin Panel with separate admin auth, organization activation/deactivation, and event takedown/restore
 
 ### Known Limitations & Assumptions
-- **File Storage:** Uploaded images are stored in `server/uploads/` via Multer. For persistent cloud hosting on ephemeral containers (like Render free tier), configure a persistent disk or swap the upload helper to Cloudinary/S3.
+- **File Storage (Cloudinary):** Event banners, event photos, landing page assets, and organization logos are streamed directly from memory to **Cloudinary** (storing `imageUrl` and `publicId` in MongoDB) without relying on ephemeral container disk storage. See [CLOUDINARY_SETUP.md](CLOUDINARY_SETUP.md) for setup and deployment instructions.
 - **Email Delivery:** Without real SMTP credentials in `server/.env`, Nodemailer uses `jsonTransport` in development so registrations succeed without external SMTP errors.
 - **Deployment Status:** Vercel (`client/vercel.json`) and Render (`render.yaml`) configurations are included and ready; live cloud deployment to Vercel/Render/MongoDB Atlas is not claimed until you connect your accounts and deploy.

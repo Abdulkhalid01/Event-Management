@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, Save, Ticket, Trash2 } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Plus, Save, Ticket, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fetchEventById, saveTicketCategories } from '../../services/eventService';
 import { getErrorMessage } from '../../services/api';
@@ -14,6 +14,7 @@ export function TicketManagerPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [validationError, setValidationError] = useState('');
 
   useEffect(() => {
     fetchEventById(id)
@@ -75,6 +76,37 @@ export function TicketManagerPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    setValidationError('');
+
+    const minEventLimit = Math.max(1, event.totalRegistrations || 0);
+    if (Number(maxRegistrations) < minEventLimit) {
+      const msg = `Maximum event limit must be at least ${minEventLimit}.`;
+      setValidationError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    for (const cat of categories) {
+      if (!cat.name.trim()) {
+        const msg = 'Every ticket category must have a name.';
+        setValidationError(msg);
+        toast.error(msg);
+        return;
+      }
+      if (Number(cat.quantity) < Math.max(1, cat.soldCount || 0)) {
+        const msg = `"${cat.name}" quantity cannot be less than already registered (${cat.soldCount}).`;
+        setValidationError(msg);
+        toast.error(msg);
+        return;
+      }
+      if (new Date(cat.endDate) < new Date(cat.startDate)) {
+        const msg = `"${cat.name}" registration end date must be after start date.`;
+        setValidationError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -116,21 +148,13 @@ export function TicketManagerPage() {
   const totalCategoryQuantity = categories.reduce((sum, c) => sum + (Number(c.quantity) || 0), 0);
 
   return (
-    <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            to={`/events/${id}/manage`}
-            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">Ticket Categories & Capacity</h1>
-            <p className="text-xs text-slate-500">
-              All passes are free. Configure registration windows and seat limits.
-            </p>
-          </div>
+    <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-6" noValidate>
+      <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold text-[#14213D]">Ticket Categories & Capacity</h1>
+          <p className="text-xs text-[#64748B]">
+            All passes are free. Configure registration windows and seat limits.
+          </p>
         </div>
 
         <button type="submit" disabled={saving} className="btn-primary">
@@ -139,11 +163,17 @@ export function TicketManagerPage() {
         </button>
       </div>
 
+      {validationError && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]">
+          {validationError}
+        </div>
+      )}
+
       {/* Overall Capacity Card */}
       <div className="card p-6">
         <div className="grid gap-4 sm:grid-cols-3 sm:items-end">
           <div>
-            <label htmlFor="maxReg" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="maxReg" className="mb-1 block text-sm font-medium text-[#1E293B]">
               Maximum Event Registration Limit
             </label>
             <input
@@ -151,18 +181,21 @@ export function TicketManagerPage() {
               type="number"
               min={Math.max(1, event.totalRegistrations || 0)}
               value={maxRegistrations}
-              onChange={(e) => setMaxRegistrations(e.target.value)}
+              onChange={(e) => {
+                setMaxRegistrations(e.target.value);
+                setValidationError('');
+              }}
               className="input-base"
               required
             />
           </div>
-          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-            <span className="block font-semibold text-slate-900">
+          <div className="rounded-lg bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
+            <span className="block font-semibold text-[#1E293B]">
               {event.totalRegistrations} / {maxRegistrations}
             </span>
             Confirmed registrations vs max event limit
           </div>
-          <div className="rounded-lg bg-indigo-50 p-3 text-xs text-indigo-700">
+          <div className="rounded-lg bg-[#EFF6FF] p-3 text-xs text-[#2563EB]">
             <span className="block font-semibold">{totalCategoryQuantity} total seats</span>
             Sum across all ticket categories
           </div>
@@ -171,9 +204,9 @@ export function TicketManagerPage() {
 
       {/* Categories List */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            <Ticket className="h-4 w-4 text-indigo-600" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-[#14213D]">
+            <Ticket className="h-4 w-4 text-[#2563EB]" />
             Free Ticket Categories
           </h2>
           <button type="button" onClick={addCategory} className="btn-secondary py-2 text-xs">
@@ -184,15 +217,15 @@ export function TicketManagerPage() {
 
         {categories.map((cat, idx) => (
           <div key={cat._id || idx} className="card space-y-4 p-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-bold text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-sm font-bold text-[#1E293B]">
                   {cat.name || `Category #${idx + 1}`}
                 </span>
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-[#16A34A]">
                   Free
                 </span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-[#64748B]">
                   {cat.soldCount} registered • {Math.max(0, (Number(cat.quantity) || 0) - cat.soldCount)}{' '}
                   remaining
                 </span>
@@ -201,7 +234,7 @@ export function TicketManagerPage() {
               <button
                 type="button"
                 onClick={() => removeCategory(idx)}
-                className="rounded-lg border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                className="rounded-lg border border-red-200 p-1.5 text-[#DC2626] transition-colors hover:bg-red-50"
                 title="Remove ticket category"
               >
                 <Trash2 className="h-4 w-4" />
@@ -210,8 +243,8 @@ export function TicketManagerPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Category Name <span className="text-rose-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-[#64748B]">
+                  Category Name <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="text"
@@ -224,8 +257,8 @@ export function TicketManagerPage() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Quantity <span className="text-rose-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-[#64748B]">
+                  Quantity <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="number"
@@ -239,7 +272,7 @@ export function TicketManagerPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-600">
+              <label className="mb-1 block text-xs font-medium text-[#64748B]">
                 Description (Optional)
               </label>
               <input
@@ -253,8 +286,8 @@ export function TicketManagerPage() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Registration Start Date & Time <span className="text-rose-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-[#64748B]">
+                  Registration Start Date & Time <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="datetime-local"
@@ -265,8 +298,8 @@ export function TicketManagerPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">
-                  Registration End Date & Time <span className="text-rose-500">*</span>
+                <label className="mb-1 block text-xs font-medium text-[#64748B]">
+                  Registration End Date & Time <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="datetime-local"

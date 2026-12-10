@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   Eye,
   EyeOff,
@@ -11,11 +10,11 @@ import {
   Plus,
   Save,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
+  deleteEventMedia,
   fetchEventById,
   saveLandingPageConfig,
   uploadEventAsset,
@@ -24,6 +23,11 @@ import { getErrorMessage } from '../../services/api';
 import { LoadingState } from '../../components/LoadingState';
 import { LandingPageRenderer } from '../../components/LandingPageRenderer';
 import { getMediaUrl } from '../../utils/media';
+import {
+  ImageActionButtons,
+  UploadProgressBar,
+  validateImageFile,
+} from '../../components/ImageUploader';
 
 const SECTION_TEMPLATES = {
   about: {
@@ -92,6 +96,7 @@ const SECTION_TEMPLATES = {
 };
 
 const COLOR_PRESETS = [
+  { name: 'Navy SaaS', primaryColor: '#14213D', accentColor: '#2563EB', backgroundColor: '#F8FAFC', surfaceColor: '#FFFFFF', textColor: '#1E293B' },
   { name: 'Indigo SaaS', primaryColor: '#4F46E5', accentColor: '#0EA5E9', backgroundColor: '#F8FAFC', surfaceColor: '#FFFFFF', textColor: '#0F172A' },
   { name: 'Emerald Summit', primaryColor: '#059669', accentColor: '#10B981', backgroundColor: '#F0FDF4', surfaceColor: '#FFFFFF', textColor: '#064E3B' },
   { name: 'Midnight Tech', primaryColor: '#6366F1', accentColor: '#F43F5E', backgroundColor: '#0F172A', surfaceColor: '#1E293B', textColor: '#F8FAFC' },
@@ -105,6 +110,7 @@ export function LandingPageBuilderPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState('');
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [activeTab, setActiveTab] = useState('content');
 
@@ -127,17 +133,32 @@ export function LandingPageBuilderPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const handleUploadImage = async (key, file, onUrl) => {
+  const handleUploadImage = async (key, file, onResult) => {
     if (!file) return;
+    const validation = validateImageFile(file);
+    if (!validation.valid) {
+      toast.error(validation.error);
+      return;
+    }
+
     setUploadingKey(key);
+    setUploadProgress(0);
     try {
-      const url = await uploadEventAsset(file);
-      onUrl(url);
-      toast.success('Image uploaded.');
+      const uploaded = await uploadEventAsset(file, setUploadProgress);
+      onResult(uploaded);
+      toast.success('Image uploaded to Cloudinary.');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to upload image.'));
     } finally {
       setUploadingKey('');
+      setUploadProgress(null);
+    }
+  };
+
+  const handleRemoveUploadedImage = async (publicId, clearFn) => {
+    clearFn();
+    if (publicId) {
+      await deleteEventMedia(publicId).catch(() => {});
     }
   };
 
@@ -231,18 +252,10 @@ export function LandingPageBuilderPage() {
   return (
     <div className="space-y-6">
       {/* Top Toolbar */}
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Link
-            to={`/events/${id}/manage`}
-            className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">Landing Page Builder</h1>
-            <p className="text-xs text-slate-500">{event.title}</p>
-          </div>
+      <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-lg font-bold text-[#14213D]">Landing Page Builder</h1>
+          <p className="text-xs text-[#64748B]">{event.title}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -272,10 +285,10 @@ export function LandingPageBuilderPage() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
               activeTab === tab.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-100'
+                ? 'bg-[#14213D] text-white'
+                : 'border border-slate-200 bg-white text-[#64748B] hover:bg-slate-50 hover:text-[#1E293B]'
             }`}
           >
             {tab.label}
@@ -290,7 +303,7 @@ export function LandingPageBuilderPage() {
             <div className="card space-y-5 p-6">
               <div>
                 <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Page Heading <span className="text-rose-500">*</span>
+                  Page Heading <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   type="text"
@@ -312,8 +325,8 @@ export function LandingPageBuilderPage() {
                 />
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+              <div className="space-y-2.5">
+                <label className="block text-sm font-medium text-slate-700">
                   Custom Hero Banner Image
                 </label>
                 <div className="flex flex-wrap items-center gap-3">
@@ -324,30 +337,34 @@ export function LandingPageBuilderPage() {
                       className="h-16 w-28 rounded-lg border border-slate-200 object-cover"
                     />
                   )}
-                  <label className="btn-secondary cursor-pointer py-2 text-xs">
-                    <Upload className="h-3.5 w-3.5" />
-                    {uploadingKey === 'hero-banner' ? 'Uploading...' : 'Upload Banner Image'}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      className="sr-only"
-                      onChange={(e) =>
-                        handleUploadImage('hero-banner', e.target.files?.[0], (url) =>
-                          setConfig((prev) => ({ ...prev, bannerUrl: url }))
-                        )
-                      }
-                    />
-                  </label>
-                  {config.bannerUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setConfig({ ...config, bannerUrl: '' })}
-                      className="text-xs font-medium text-rose-600 hover:underline"
-                    >
-                      Remove Banner
-                    </button>
-                  )}
+                  <ImageActionButtons
+                    inputId="lp-hero-banner-input"
+                    hasImage={Boolean(config.bannerUrl)}
+                    uploading={uploadingKey === 'hero-banner'}
+                    onFileSelect={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      handleUploadImage('hero-banner', file, ({ imageUrl, publicId }) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          bannerUrl: imageUrl,
+                          bannerPublicId: publicId,
+                        }))
+                      );
+                    }}
+                    onRemove={() =>
+                      handleRemoveUploadedImage(config.bannerPublicId, () =>
+                        setConfig((prev) => ({ ...prev, bannerUrl: '', bannerPublicId: '' }))
+                      )
+                    }
+                    chooseLabel="Choose Banner Image"
+                    replaceLabel="Replace Banner"
+                    removeLabel="Remove Banner"
+                  />
                 </div>
+                {uploadingKey === 'hero-banner' && uploadProgress !== null && (
+                  <UploadProgressBar progress={uploadProgress} label="Uploading hero banner..." />
+                )}
               </div>
 
               {/* Event Highlights */}
@@ -362,7 +379,7 @@ export function LandingPageBuilderPage() {
                         highlights: [...(config.highlights || []), 'New event highlight'],
                       })
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                   >
                     <Plus className="h-3.5 w-3.5" /> Add Highlight
                   </button>
@@ -390,7 +407,7 @@ export function LandingPageBuilderPage() {
                             highlights: config.highlights.filter((_, i) => i !== idx),
                           })
                         }
-                        className="rounded-lg p-2 text-rose-500 hover:bg-rose-50"
+                        className="rounded-lg p-2 text-[#DC2626] hover:bg-red-50"
                         aria-label="Remove highlight"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -415,7 +432,7 @@ export function LandingPageBuilderPage() {
                       key={type}
                       type="button"
                       onClick={() => addSection(type)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#1E293B] transition-colors hover:border-[#2563EB] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {tpl.title}
@@ -429,7 +446,7 @@ export function LandingPageBuilderPage() {
                 <div key={sec.id} className="card space-y-4 p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-indigo-50 px-2 py-0.5 text-[11px] font-bold uppercase text-indigo-600">
+                      <span className="rounded bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-bold uppercase text-[#2563EB]">
                         {sec.type}
                       </span>
                       <span className="text-sm font-semibold text-slate-900">{sec.title}</span>
@@ -465,13 +482,13 @@ export function LandingPageBuilderPage() {
                         {sec.isVisible === false ? (
                           <EyeOff className="h-3.5 w-3.5 text-slate-400" />
                         ) : (
-                          <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                          <Eye className="h-3.5 w-3.5 text-[#16A34A]" />
                         )}
                       </button>
                       <button
                         type="button"
                         onClick={() => removeSection(idx)}
-                        className="rounded border border-rose-200 p-1.5 text-rose-600 hover:bg-rose-50"
+                        className="rounded border border-red-200 p-1.5 text-[#DC2626] hover:bg-red-50"
                         title="Remove Section"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -517,36 +534,46 @@ export function LandingPageBuilderPage() {
                   </div>
 
                   {/* Section Image */}
-                  <div className="flex flex-wrap items-center gap-3">
-                    {sec.imageUrl && (
-                      <img
-                        src={getMediaUrl(sec.imageUrl)}
-                        alt={sec.title}
-                        className="h-12 w-20 rounded-lg border object-cover"
-                      />
-                    )}
-                    <label className="btn-secondary cursor-pointer py-1.5 text-xs">
-                      <Upload className="h-3.5 w-3.5" />
-                      {uploadingKey === sec.id ? 'Uploading...' : 'Upload Section Image'}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp,image/gif"
-                        className="sr-only"
-                        onChange={(e) =>
-                          handleUploadImage(sec.id, e.target.files?.[0], (url) =>
-                            updateSectionField(idx, 'imageUrl', url)
-                          )
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-3">
+                      {sec.imageUrl && (
+                        <img
+                          src={getMediaUrl(sec.imageUrl)}
+                          alt={sec.title}
+                          className="h-12 w-20 rounded-lg border object-cover"
+                        />
+                      )}
+                      <ImageActionButtons
+                        inputId={`sec-img-${sec.id}`}
+                        hasImage={Boolean(sec.imageUrl)}
+                        uploading={uploadingKey === sec.id}
+                        onFileSelect={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = '';
+                          handleUploadImage(sec.id, file, ({ imageUrl, publicId }) => {
+                            setConfig((prev) => {
+                              const next = [...prev.sections];
+                              next[idx] = { ...next[idx], imageUrl, publicId };
+                              return { ...prev, sections: next };
+                            });
+                          });
+                        }}
+                        onRemove={() =>
+                          handleRemoveUploadedImage(sec.publicId, () => {
+                            setConfig((prev) => {
+                              const next = [...prev.sections];
+                              next[idx] = { ...next[idx], imageUrl: '', publicId: '' };
+                              return { ...prev, sections: next };
+                            });
+                          })
                         }
+                        chooseLabel="Choose Section Image"
+                        replaceLabel="Replace Image"
+                        removeLabel="Remove Image"
                       />
-                    </label>
-                    {sec.imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => updateSectionField(idx, 'imageUrl', '')}
-                        className="text-xs text-rose-600 hover:underline"
-                      >
-                        Remove image
-                      </button>
+                    </div>
+                    {uploadingKey === sec.id && uploadProgress !== null && (
+                      <UploadProgressBar progress={uploadProgress} label="Uploading section image..." />
                     )}
                   </div>
 
@@ -565,7 +592,7 @@ export function LandingPageBuilderPage() {
                               description: '',
                             })
                           }
-                          className="text-xs font-semibold text-indigo-600"
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           + Add Slot
                         </button>
@@ -596,7 +623,7 @@ export function LandingPageBuilderPage() {
                             <button
                               type="button"
                               onClick={() => removeSectionItem(idx, iIdx)}
-                              className="p-2 text-rose-500"
+                              className="p-2 text-[#DC2626] hover:text-[#B91C1C]"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -620,14 +647,14 @@ export function LandingPageBuilderPage() {
                               photoUrl: '',
                             })
                           }
-                          className="text-xs font-semibold text-indigo-600"
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           + Add Speaker
                         </button>
                       </div>
                       {(sec.items || []).map((item, iIdx) => (
                         <div key={iIdx} className="space-y-2 rounded-lg bg-slate-50 p-3">
-                          <div className="flex gap-2">
+                          <div className="flex flex-col gap-2 sm:flex-row">
                             <input
                               placeholder="Speaker Name"
                               value={item.name || ''}
@@ -643,7 +670,7 @@ export function LandingPageBuilderPage() {
                             <button
                               type="button"
                               onClick={() => removeSectionItem(idx, iIdx)}
-                              className="p-2 text-rose-500"
+                              className="self-end p-2 text-[#DC2626] sm:self-center"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -672,7 +699,7 @@ export function LandingPageBuilderPage() {
                               website: '',
                             })
                           }
-                          className="text-xs font-semibold text-indigo-600"
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           + Add Sponsor
                         </button>
@@ -703,7 +730,7 @@ export function LandingPageBuilderPage() {
                             <button
                               type="button"
                               onClick={() => removeSectionItem(idx, iIdx)}
-                              className="p-2 text-rose-500"
+                              className="p-2 text-[#DC2626] hover:text-[#B91C1C]"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -722,7 +749,7 @@ export function LandingPageBuilderPage() {
                           onClick={() =>
                             addSectionItem(idx, { question: 'New question?', answer: 'Answer here.' })
                           }
-                          className="text-xs font-semibold text-indigo-600"
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           + Add FAQ
                         </button>
@@ -741,7 +768,7 @@ export function LandingPageBuilderPage() {
                             <button
                               type="button"
                               onClick={() => removeSectionItem(idx, iIdx)}
-                              className="p-2 text-rose-500"
+                              className="p-2 text-[#DC2626] hover:text-[#B91C1C]"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -764,18 +791,18 @@ export function LandingPageBuilderPage() {
                         <button
                           type="button"
                           onClick={() => addSectionItem(idx, { label: 'Label', value: '' })}
-                          className="text-xs font-semibold text-indigo-600"
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
                         >
                           + Add Detail
                         </button>
                       </div>
                       {(sec.items || []).map((item, iIdx) => (
-                        <div key={iIdx} className="flex gap-2 rounded-lg bg-slate-50 p-2.5">
+                        <div key={iIdx} className="flex flex-col gap-2 rounded-lg bg-[#F8FAFC] p-2.5 sm:flex-row">
                           <input
                             placeholder="Label (e.g., Email)"
                             value={item.label || ''}
                             onChange={(e) => updateSectionItem(idx, iIdx, 'label', e.target.value)}
-                            className="input-base w-1/3"
+                            className="input-base sm:w-1/3"
                           />
                           <input
                             placeholder="Value"
@@ -786,7 +813,7 @@ export function LandingPageBuilderPage() {
                           <button
                             type="button"
                             onClick={() => removeSectionItem(idx, iIdx)}
-                            className="p-2 text-rose-500"
+                            className="self-end p-2 text-[#DC2626] sm:self-center"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -803,7 +830,7 @@ export function LandingPageBuilderPage() {
             <div className="card space-y-6 p-6">
               <div>
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                  <Palette className="h-4 w-4 text-indigo-600" />
+                  <Palette className="h-4 w-4 text-[#2563EB]" />
                   Color Theme Presets
                 </h2>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -817,7 +844,7 @@ export function LandingPageBuilderPage() {
                           theme: { ...config.theme, ...preset },
                         })
                       }
-                      className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-left hover:border-indigo-400"
+                      className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-left transition-colors hover:border-[#2563EB]"
                     >
                       <span className="text-xs font-semibold text-slate-800">{preset.name}</span>
                       <div className="flex gap-1">
@@ -940,15 +967,15 @@ export function LandingPageBuilderPage() {
 
       {/* Fullscreen Preview Modal */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/80">
-          <div className="flex items-center justify-between bg-slate-900 px-6 py-3 text-white">
-            <span className="text-sm font-semibold">
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#14213D]/80">
+          <div className="flex items-center justify-between bg-[#14213D] px-6 py-3 text-white">
+            <span className="truncate text-sm font-semibold">
               Full Page Preview — {config.heading || event.title}
             </span>
             <button
               type="button"
               onClick={() => setShowPreviewModal(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold hover:bg-slate-700"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-white/25"
             >
               <X className="h-4 w-4" />
               Close Preview

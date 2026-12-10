@@ -2,22 +2,50 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { ApiError } from '../utils/ApiError.js';
 import * as eventService from '../services/eventService.js';
+import {
+  organizationOwnsPublicId,
+  safeDeleteCloudinaryAsset,
+  uploadImageBuffer,
+} from '../services/mediaService.js';
+import { deleteFromCloudinary } from '../config/cloudinary.js';
 
-function extractEventFiles(files = {}) {
-  const result = {};
-  if (files?.banner?.[0]) {
-    result.bannerUrl = `/uploads/${files.banner[0].filename}`;
+async function uploadEventMediaFiles(files = {}, organizationId) {
+  const folder = `eventhub/org_${organizationId}/events`;
+  const uploadedPublicIds = [];
+  const media = { banner: null, logo: null, images: [] };
+
+  try {
+    if (files?.banner?.[0]) {
+      media.banner = await uploadImageBuffer(files.banner[0].buffer, `${folder}/banners`);
+      uploadedPublicIds.push(media.banner.publicId);
+    }
+    if (files?.logo?.[0]) {
+      media.logo = await uploadImageBuffer(files.logo[0].buffer, `${folder}/logos`);
+      uploadedPublicIds.push(media.logo.publicId);
+    }
+    if (Array.isArray(files?.photos) && files.photos.length > 0) {
+      const photoUploads = await Promise.all(
+        files.photos.map((file) => uploadImageBuffer(file.buffer, `${folder}/gallery`))
+      );
+      media.images = photoUploads;
+      uploadedPublicIds.push(...photoUploads.map((p) => p.publicId));
+    }
+    return { media, uploadedPublicIds };
+  } catch (err) {
+    await Promise.all(uploadedPublicIds.map((pid) => deleteFromCloudinary(pid)));
+    throw err;
   }
-  if (files?.logo?.[0]) {
-    result.logoUrl = `/uploads/${files.logo[0].filename}`;
-  }
-  return result;
 }
 
 export const createEvent = asyncHandler(async (req, res) => {
-  const files = extractEventFiles(req.files);
-  const event = await eventService.createEvent(req.organizationId, req.validatedBody, files);
-  return sendSuccess(res, 201, 'Event created successfully.', { event });
+  const { media, uploadedPublicIds } = await uploadEventMediaFiles(req.files, req.organizationId);
+  try {
+    const event = await eventService.createEvent(req.organizationId, req.validatedBody, media);
+    return sendSuccess(res, 201, 'Event created successfully.', { event });
+  } catch (err) {
+    await Promise.all(uploadedPublicIds.map((pid) => deleteFromCloudinary(pid)));
+    throw err;
+  }
 });
 
 export const listEvents = asyncHandler(async (req, res) => {
@@ -31,14 +59,39 @@ export const getEvent = asyncHandler(async (req, res) => {
 });
 
 export const updateEvent = asyncHandler(async (req, res) => {
-  const files = extractEventFiles(req.files);
-  const event = await eventService.updateEventDetails(
-    req.params.id,
-    req.organizationId,
-    req.validatedBody,
-    files
-  );
-  return sendSuccess(res, 200, 'Event updated successfully.', { event });
+  const { media, uploadedPublicIds } = await uploadEventMediaFiles(req.files, req.organizationId);
+
+  let retainedImages;
+  if (req.body.retainedImages !== undefined) {
+    try {
+      const parsed =
+        typeof req.body.retainedImages === 'string'
+          ? JSON.parse(req.body.retainedImages)
+          : req.body.retainedImages;
+      if (Array.isArray(parsed)) retainedImages = parsed;
+    } catch {
+      await Promise.all(uploadedPublicIds.map((pid) => deleteFromCloudinary(pid)));
+      throw new ApiError(400, 'Invalid retainedImages payload.');
+    }
+  }
+
+  try {
+    const event = await eventService.updateEventDetails(
+      req.params.id,
+      req.organizationId,
+      req.validatedBody,
+      media,
+      {
+        removeBanner: req.body.removeBanner === 'true' || req.body.removeBanner === true,
+        removeLogo: req.body.removeLogo === 'true' || req.body.removeLogo === true,
+        retainedImages,
+      }
+    );
+    return sendSuccess(res, 200, 'Event updated successfully.', { event });
+  } catch (err) {
+    await Promise.all(uploadedPublicIds.map((pid) => deleteFromCloudinary(pid)));
+    throw err;
+  }
 });
 
 export const deleteEvent = asyncHandler(async (req, res) => {
@@ -50,9 +103,29 @@ export const uploadAsset = asyncHandler(async (req, res) => {
   if (!req.file) {
     throw new ApiError(400, 'No image file provided.');
   }
+  const folder = `eventhub/org_${req.organizationId}/events`;
+  const uploaded = await uploadImageBuffer(req.file.buffer, folder);
   return sendSuccess(res, 201, 'Image uploaded successfully.', {
-    url: `/uploads/${req.file.filename}`,
+    url: uploaded.imageUrl,
+    imageUrl: uploaded.imageUrl,
+    publicId: uploaded.publicId,
   });
+});
+
+export const deleteAsset = asyncHandler(async (req, res) => {
+  const publicId = String(req.body?.publicId || req.query?.publicId || '').trim();
+  if (!publicId) {
+    throw new ApiError(400, 'publicId is required.');
+  }
+
+  const orgPrefix = `eventhub/org_${req.organizationId}/`;
+  const ownsInDb = await organizationOwnsPublicId(req.organizationId, publicId);
+  if (!ownsInDb && !publicId.startsWith(orgPrefix)) {
+    throw new ApiError(403, 'You are not authorized to delete this image.');
+  }
+
+  const result = await safeDeleteCloudinaryAsset(publicId);
+  return sendSuccess(res, 200, 'Image deletion processed.', result);
 });
 
 export const updateLandingPage = asyncHandler(async (req, res) => {

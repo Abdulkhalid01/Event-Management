@@ -1,37 +1,37 @@
-import env from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import * as authService from '../services/authService.js';
+import { uploadImageBuffer } from '../services/mediaService.js';
+import { deleteFromCloudinary } from '../config/cloudinary.js';
+import { getAuthCookieOptions, getClearCookieOptions } from '../utils/cookies.js';
 
-function getCookieOptions() {
-  return {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  };
-}
-
-function getUploadedFileUrl(file) {
-  if (!file) return '';
-  return `/uploads/${file.filename}`;
-}
+const ORG_COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 export const register = asyncHandler(async (req, res) => {
-  const logoUrl = getUploadedFileUrl(req.file);
-  const { organization, token } = await authService.registerOrganization(req.validatedBody, logoUrl);
+  let logoMedia = { imageUrl: '', publicId: '' };
+  if (req.file) {
+    logoMedia = await uploadImageBuffer(req.file.buffer, 'eventhub/organizations');
+  }
 
-  res.cookie('org_token', token, getCookieOptions());
-  return sendSuccess(res, 201, 'Organization registered successfully.', {
-    organization,
-    token,
-  });
+  try {
+    const { organization, token } = await authService.registerOrganization(req.validatedBody, logoMedia);
+    res.cookie('org_token', token, getAuthCookieOptions(ORG_COOKIE_MAX_AGE));
+    return sendSuccess(res, 201, 'Organization registered successfully.', {
+      organization,
+      token,
+    });
+  } catch (err) {
+    if (logoMedia.publicId) {
+      await deleteFromCloudinary(logoMedia.publicId);
+    }
+    throw err;
+  }
 });
 
 export const login = asyncHandler(async (req, res) => {
   const { organization, token } = await authService.loginOrganization(req.validatedBody);
 
-  res.cookie('org_token', token, getCookieOptions());
+  res.cookie('org_token', token, getAuthCookieOptions(ORG_COOKIE_MAX_AGE));
   return sendSuccess(res, 200, 'Logged in successfully.', {
     organization,
     token,
@@ -39,11 +39,7 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 export const logout = asyncHandler(async (_req, res) => {
-  res.clearCookie('org_token', {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-  });
+  res.clearCookie('org_token', getClearCookieOptions());
   return sendSuccess(res, 200, 'Logged out successfully.');
 });
 
@@ -60,13 +56,27 @@ export const getProfile = asyncHandler(async (req, res) => {
 });
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  const newLogoUrl = getUploadedFileUrl(req.file);
-  const organization = await authService.updateOrganizationProfile(
-    req.organizationId,
-    req.validatedBody,
-    newLogoUrl
-  );
-  return sendSuccess(res, 200, 'Organization profile updated.', { organization });
+  let newLogoMedia = null;
+  if (req.file) {
+    newLogoMedia = await uploadImageBuffer(
+      req.file.buffer,
+      `eventhub/org_${req.organizationId}/logo`
+    );
+  }
+
+  try {
+    const organization = await authService.updateOrganizationProfile(
+      req.organizationId,
+      req.validatedBody,
+      newLogoMedia
+    );
+    return sendSuccess(res, 200, 'Organization profile updated.', { organization });
+  } catch (err) {
+    if (newLogoMedia?.publicId) {
+      await deleteFromCloudinary(newLogoMedia.publicId);
+    }
+    throw err;
+  }
 });
 
 export const getDashboardStats = asyncHandler(async (req, res) => {

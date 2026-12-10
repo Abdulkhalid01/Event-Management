@@ -1,7 +1,8 @@
 import Event from '../models/Event.js';
 import Registration from '../models/Registration.js';
 import { ApiError } from '../utils/ApiError.js';
-import { generateUniqueSlug } from '../utils/identifiers.js';
+import { escapeRegex, generateUniqueSlug } from '../utils/identifiers.js';
+import { safeDeleteCloudinaryAsset } from './mediaService.js';
 import {
   createDefaultLandingPageConfig,
   createDefaultRegistrationFormSchema,
@@ -16,17 +17,21 @@ export async function getOwnedEventOrThrow(eventId, organizationId) {
   return event;
 }
 
-export async function createEvent(organizationId, payload, files = {}) {
+export async function createEvent(organizationId, payload, media = {}) {
   const slug = await generateUniqueSlug(Event, payload.title);
 
-  const bannerUrl = files.bannerUrl || '';
-  const logoUrl = files.logoUrl || '';
+  const bannerUrl = media.banner?.imageUrl || media.bannerUrl || '';
+  const bannerPublicId = media.banner?.publicId || '';
+  const logoUrl = media.logo?.imageUrl || media.logoUrl || '';
+  const logoPublicId = media.logo?.publicId || '';
+  const images = Array.isArray(media.images) ? media.images : [];
   const eventDate = new Date(payload.eventDate);
 
   const defaultLanding = createDefaultLandingPageConfig({
     ...payload,
     bannerUrl,
   });
+  defaultLanding.bannerPublicId = bannerPublicId;
 
   const defaultTickets = createDefaultTicketCategories(eventDate);
   const maxRegistrations =
@@ -46,7 +51,10 @@ export async function createEvent(organizationId, payload, files = {}) {
     contactEmail: payload.contactEmail,
     contactPhone: payload.contactPhone,
     bannerUrl,
+    bannerPublicId,
     logoUrl,
+    logoPublicId,
+    images,
     slug,
     status: 'Draft',
     registrationsOpen: true,
@@ -65,15 +73,22 @@ export async function listOrganizationEvents(organizationId, query = {}) {
   if (query.status && query.status !== 'All') {
     filter.status = query.status;
   }
-  if (query.search) {
-    filter.title = { $regex: query.search.trim(), $options: 'i' };
+  if (query.search && query.search.trim()) {
+    filter.title = { $regex: escapeRegex(query.search.trim()), $options: 'i' };
   }
 
   return Event.find(filter).sort({ createdAt: -1 }).lean();
 }
 
-export async function updateEventDetails(eventId, organizationId, payload, files = {}) {
+export async function updateEventDetails(
+  eventId,
+  organizationId,
+  payload,
+  media = {},
+  options = {}
+) {
   const event = await getOwnedEventOrThrow(eventId, organizationId);
+  const obsoletePublicIds = [];
 
   const updatableFields = [
     'title',
@@ -106,36 +121,124 @@ export async function updateEventDetails(eventId, organizationId, payload, files
     }
     event.maxRegistrations = payload.maxRegistrations;
   }
-  if (files.bannerUrl) {
-    event.bannerUrl = files.bannerUrl;
-    if (!event.landingPageConfig.bannerUrl) {
-      event.landingPageConfig.bannerUrl = files.bannerUrl;
+
+  // Banner replace / remove
+  if (media.banner?.imageUrl) {
+    if (event.bannerPublicId && event.bannerPublicId !== media.banner.publicId) {
+      obsoletePublicIds.push(event.bannerPublicId);
     }
-  }
-  if (files.logoUrl) {
-    event.logoUrl = files.logoUrl;
+    const hadSyncedLandingBanner =
+      !event.landingPageConfig.bannerUrl ||
+      event.landingPageConfig.bannerUrl === event.bannerUrl;
+    event.bannerUrl = media.banner.imageUrl;
+    event.bannerPublicId = media.banner.publicId || '';
+    if (hadSyncedLandingBanner) {
+      event.landingPageConfig.bannerUrl = media.banner.imageUrl;
+      event.landingPageConfig.bannerPublicId = media.banner.publicId || '';
+    }
+  } else if (options.removeBanner) {
+    if (event.bannerPublicId) obsoletePublicIds.push(event.bannerPublicId);
+    if (event.landingPageConfig.bannerUrl === event.bannerUrl) {
+      event.landingPageConfig.bannerUrl = '';
+      event.landingPageConfig.bannerPublicId = '';
+    }
+    event.bannerUrl = '';
+    event.bannerPublicId = '';
   }
 
+  // Logo replace / remove
+  if (media.logo?.imageUrl) {
+    if (event.logoPublicId && event.logoPublicId !== media.logo.publicId) {
+      obsoletePublicIds.push(event.logoPublicId);
+    }
+    event.logoUrl = media.logo.imageUrl;
+    event.logoPublicId = media.logo.publicId || '';
+  } else if (options.removeLogo) {
+    if (event.logoPublicId) obsoletePublicIds.push(event.logoPublicId);
+    event.logoUrl = '';
+    event.logoPublicId = '';
+  }
+
+  // Event gallery photos update / append
+  const existingImages = Array.isArray(event.images) ? event.images : [];
+  let nextImages = existingImages;
+  if (Array.isArray(options.retainedImages)) {
+    const retainedSet = new Set(options.retainedImages.map((img) => img.imageUrl));
+    for (const img of existingImages) {
+      if (!retainedSet.has(img.imageUrl) && img.publicId) {
+        obsoletePublicIds.push(img.publicId);
+      }
+    }
+    nextImages = existingImages.filter((img) => retainedSet.has(img.imageUrl));
+  }
+  if (Array.isArray(media.images) && media.images.length > 0) {
+    nextImages = [...nextImages, ...media.images];
+  }
+  event.images = nextImages;
+
   await event.save();
+
+  // Delete obsolete Cloudinary assets ONLY after MongoDB update succeeds
+  for (const pid of new Set(obsoletePublicIds)) {
+    await safeDeleteCloudinaryAsset(pid);
+  }
+
   return event;
 }
 
 export async function deleteEvent(eventId, organizationId) {
   const event = await getOwnedEventOrThrow(eventId, organizationId);
+
+  const candidatePublicIds = [
+    event.bannerPublicId,
+    event.logoPublicId,
+    event.landingPageConfig?.bannerPublicId,
+    ...(event.landingPageConfig?.sections || []).map((s) => s.publicId),
+    ...(event.images || []).map((img) => img.publicId),
+  ].filter(Boolean);
+
   await Promise.all([
     Registration.deleteMany({ eventId: event._id, organizationId }),
     Event.deleteOne({ _id: event._id, organizationId }),
   ]);
+
+  for (const pid of new Set(candidatePublicIds)) {
+    await safeDeleteCloudinaryAsset(pid);
+  }
+
   return { deletedId: event._id };
 }
 
 export async function updateLandingPage(eventId, organizationId, landingPageConfig) {
   const event = await getOwnedEventOrThrow(eventId, organizationId);
+
+  const oldPublicIds = [
+    event.landingPageConfig?.bannerPublicId,
+    ...(event.landingPageConfig?.sections || []).map((s) => s.publicId),
+  ].filter(Boolean);
+
+  const newPublicIds = new Set(
+    [
+      landingPageConfig.bannerPublicId,
+      ...(landingPageConfig.sections || []).map((s) => s.publicId),
+    ].filter(Boolean)
+  );
+
   event.landingPageConfig = landingPageConfig;
   if (landingPageConfig.bannerUrl !== undefined) {
-    event.bannerUrl = landingPageConfig.bannerUrl || event.bannerUrl;
+    if (landingPageConfig.bannerUrl) {
+      event.bannerUrl = landingPageConfig.bannerUrl;
+      event.bannerPublicId = landingPageConfig.bannerPublicId || event.bannerPublicId || '';
+    }
   }
   await event.save();
+
+  for (const pid of new Set(oldPublicIds)) {
+    if (!newPublicIds.has(pid)) {
+      await safeDeleteCloudinaryAsset(pid);
+    }
+  }
+
   return event;
 }
 

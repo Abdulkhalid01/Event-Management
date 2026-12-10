@@ -64,7 +64,7 @@ const registrationSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Confirmed', 'Cancelled'],
+      enum: ['Confirmed', 'Pending', 'Cancelled'],
       default: 'Confirmed',
     },
     registeredAt: {

@@ -1,23 +1,20 @@
-import env from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import * as adminService from '../services/adminService.js';
+import { getAuthCookieOptions, getClearCookieOptions } from '../utils/cookies.js';
+
+const ADMIN_COOKIE_MAX_AGE = 24 * 60 * 60 * 1000;
 
 export const login = asyncHandler(async (req, res) => {
   const { admin, token } = await adminService.loginAdmin(req.validatedBody);
 
-  res.cookie('admin_token', token, {
-    httpOnly: true,
-    secure: env.nodeEnv === 'production',
-    sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
-  });
+  res.cookie('admin_token', token, getAuthCookieOptions(ADMIN_COOKIE_MAX_AGE));
 
   return sendSuccess(res, 200, 'Admin logged in successfully.', { admin, token });
 });
 
 export const logout = asyncHandler(async (_req, res) => {
-  res.clearCookie('admin_token');
+  res.clearCookie('admin_token', getClearCookieOptions());
   return sendSuccess(res, 200, 'Admin logged out.');
 });
 

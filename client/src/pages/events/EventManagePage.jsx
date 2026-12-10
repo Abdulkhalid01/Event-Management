@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft,
   Ban,
   CheckCircle2,
   ClipboardCopy,
@@ -166,27 +165,19 @@ export function EventManagePage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3">
-          <Link
-            to="/events"
-            className="mt-1 rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold text-slate-900">{event.title}</h1>
-              <StatusBadge status={event.status} />
-              {!event.registrationsOpen && event.status === 'Published' && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                  Registrations Closed
-                </span>
-              )}
-            </div>
-            <p className="mt-1 text-sm text-slate-500">
-              {formatDate(event.eventDate)} • {event.startTime} - {event.endTime} • {event.venue}
-            </p>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold text-[#14213D]">{event.title}</h1>
+            <StatusBadge status={event.status} />
+            {!event.registrationsOpen && event.status === 'Published' && (
+              <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                Registrations Closed
+              </span>
+            )}
           </div>
+          <p className="mt-1 text-sm text-[#64748B]">
+            {formatDate(event.eventDate)} • {event.startTime} - {event.endTime} • {event.venue}
+          </p>
         </div>
 
         {/* Status & Publish Actions */}
@@ -244,7 +235,7 @@ export function EventManagePage() {
               type="button"
               disabled={actionBusy}
               onClick={() => runAction(() => publishEvent(id), 'Event published and live!')}
-              className="btn-primary text-xs"
+              className="btn-blue text-xs"
             >
               <Globe className="h-3.5 w-3.5" />
               Publish Event
@@ -302,40 +293,40 @@ export function EventManagePage() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           to={`/events/${id}/edit`}
-          className="card flex items-center gap-3 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/30"
+          className="card flex items-center gap-3 p-4 transition-colors hover:border-[#2563EB]/50 hover:bg-[#EFF6FF]/40"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-[#14213D]">
             <Edit3 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900">Edit Event Details</p>
-            <p className="text-xs text-slate-500">Info, date, venue, media</p>
+            <p className="text-sm font-semibold text-[#1E293B]">Edit Event Details</p>
+            <p className="text-xs text-[#64748B]">Info, date, venue, media</p>
           </div>
         </Link>
 
         <Link
           to={`/events/${id}/landing-page`}
-          className="card flex items-center gap-3 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/30"
+          className="card flex items-center gap-3 p-4 transition-colors hover:border-[#2563EB]/50 hover:bg-[#EFF6FF]/40"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
             <LayoutTemplate className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900">Landing Page Builder</p>
-            <p className="text-xs text-slate-500">Sections, colors, preview</p>
+            <p className="text-sm font-semibold text-[#1E293B]">Landing Page Builder</p>
+            <p className="text-xs text-[#64748B]">Sections, colors, preview</p>
           </div>
         </Link>
 
         <Link
           to={`/events/${id}/form-builder`}
-          className="card flex items-center gap-3 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/30"
+          className="card flex items-center gap-3 p-4 transition-colors hover:border-[#2563EB]/50 hover:bg-[#EFF6FF]/40"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
             <FileSpreadsheet className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900">Registration Form</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-[#1E293B]">Registration Form</p>
+            <p className="text-xs text-[#64748B]">
               {event.registrationFormSchema?.length || 0} custom field(s)
             </p>
           </div>
@@ -343,14 +334,14 @@ export function EventManagePage() {
 
         <Link
           to={`/events/${id}/tickets`}
-          className="card flex items-center gap-3 p-4 transition hover:border-indigo-300 hover:bg-indigo-50/30"
+          className="card flex items-center gap-3 p-4 transition-colors hover:border-[#2563EB]/50 hover:bg-[#EFF6FF]/40"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-50 text-[#16A34A]">
             <Ticket className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-900">Ticket Categories</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-semibold text-[#1E293B]">Ticket Categories</p>
+            <p className="text-xs text-[#64748B]">
               {event.ticketCategories?.length || 0} tier(s) configured
             </p>
           </div>
@@ -362,31 +353,31 @@ export function EventManagePage() {
         <div className="space-y-4 lg:col-span-5">
           <div className="grid grid-cols-2 gap-4">
             <div className="card p-5">
-              <p className="text-xs font-medium text-slate-500">Total Registrations</p>
-              <p className="mt-2 text-3xl font-bold text-indigo-600">{stats.totalRegistrations}</p>
+              <p className="text-xs font-medium text-[#64748B]">Total Registrations</p>
+              <p className="mt-2 text-3xl font-bold text-[#2563EB]">{stats.totalRegistrations}</p>
             </div>
             <div className="card p-5">
-              <p className="text-xs font-medium text-slate-500">Remaining Seats</p>
-              <p className="mt-2 text-3xl font-bold text-emerald-600">{stats.remainingSeats}</p>
+              <p className="text-xs font-medium text-[#64748B]">Remaining Seats</p>
+              <p className="mt-2 text-3xl font-bold text-[#16A34A]">{stats.remainingSeats}</p>
             </div>
           </div>
 
           <div className="card p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-900">
+            <h3 className="mb-3 text-sm font-semibold text-[#14213D]">
               Ticket Category Breakdown
             </h3>
             <div className="space-y-3">
               {stats.categoryBreakdown.map((cat) => (
                 <div key={cat._id}>
                   <div className="flex justify-between text-xs font-medium">
-                    <span className="text-slate-800">{cat.name}</span>
-                    <span className="text-slate-500">
+                    <span className="text-[#1E293B]">{cat.name}</span>
+                    <span className="text-[#64748B]">
                       {cat.soldCount} / {cat.quantity} ({cat.remaining} left)
                     </span>
                   </div>
                   <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full bg-indigo-600"
+                      className="h-full rounded-full bg-[#2563EB]"
                       style={{
                         width: `${Math.min(100, Math.round((cat.soldCount / cat.quantity) * 100))}%`,
                       }}
@@ -399,17 +390,17 @@ export function EventManagePage() {
         </div>
 
         <div className="card p-5 lg:col-span-7">
-          <h3 className="mb-4 text-sm font-semibold text-slate-900">
+          <h3 className="mb-4 text-sm font-semibold text-[#14213D]">
             Registrations vs Capacity by Ticket Category
           </h3>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.categoryBreakdown}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748B' }} />
                 <Tooltip />
-                <Bar dataKey="soldCount" name="Registered" fill="#4F46E5" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="soldCount" name="Registered" fill="#2563EB" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="remaining" name="Remaining" fill="#CBD5E1" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -421,10 +412,10 @@ export function EventManagePage() {
       <div className="card p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="text-lg font-bold text-[#14213D]">
               Registered Participants ({pagination.total})
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#64748B]">
               Search, filter, inspect dynamic responses, or export to CSV.
             </p>
           </div>
@@ -437,7 +428,7 @@ export function EventManagePage() {
         {/* Search & Filters */}
         <div className="mb-5 grid gap-3 md:grid-cols-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={search}
@@ -500,9 +491,9 @@ export function EventManagePage() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="w-full min-w-[720px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                     <th className="pb-3 pr-4">Registration ID</th>
                     <th className="pb-3 pr-4">Name</th>
                     <th className="pb-3 pr-4">Email</th>
@@ -514,21 +505,21 @@ export function EventManagePage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {registrations.map((reg) => (
-                    <tr key={reg._id} className="hover:bg-slate-50">
-                      <td className="py-3 pr-4 font-mono text-xs font-semibold text-indigo-600">
+                    <tr key={reg._id} className="hover:bg-slate-50/80">
+                      <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#2563EB]">
                         {reg.registrationId}
                       </td>
-                      <td className="py-3 pr-4 font-medium text-slate-900">
+                      <td className="py-3 pr-4 font-medium text-[#1E293B]">
                         {reg.participantName}
                       </td>
-                      <td className="py-3 pr-4 text-slate-600">{reg.participantEmail}</td>
-                      <td className="py-3 pr-4 text-slate-600">{reg.participantPhone || '—'}</td>
+                      <td className="py-3 pr-4 text-[#64748B]">{reg.participantEmail}</td>
+                      <td className="py-3 pr-4 text-[#64748B]">{reg.participantPhone || '—'}</td>
                       <td className="py-3 pr-4">
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                        <span className="rounded-md bg-[#EFF6FF] px-2 py-0.5 text-xs font-medium text-[#2563EB]">
                           {reg.ticketCategoryName}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 text-xs text-slate-500">
+                      <td className="py-3 pr-4 text-xs text-[#64748B]">
                         {formatDateTime(reg.registeredAt)}
                       </td>
                       <td className="py-3">
@@ -536,7 +527,7 @@ export function EventManagePage() {
                           type="button"
                           onClick={() => handleViewDetail(reg._id)}
                           disabled={detailLoading}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[#1E293B] transition-colors hover:bg-slate-100"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Details
@@ -550,7 +541,7 @@ export function EventManagePage() {
 
             {/* Pagination */}
             {pagination.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-600">
+              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-[#64748B]">
                 <span>
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
@@ -581,55 +572,56 @@ export function EventManagePage() {
       {/* Participant Details Modal */}
       {selectedParticipant && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#14213D]/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
         >
           <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4">
               <div>
-                <span className="font-mono text-xs font-bold text-indigo-600">
+                <span className="font-mono text-xs font-bold text-[#2563EB]">
                   {selectedParticipant.registrationId}
                 </span>
-                <h3 className="mt-0.5 text-lg font-bold text-slate-900">
+                <h3 className="mt-0.5 text-lg font-bold text-[#14213D]">
                   {selectedParticipant.participantName}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#64748B]">
                   Registered {formatDateTime(selectedParticipant.registeredAt)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedParticipant(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1 text-[#64748B] hover:bg-slate-100 hover:text-[#1E293B]"
+                aria-label="Close participant details"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm">
-                <span className="text-slate-500">Ticket Category</span>
-                <span className="font-semibold text-slate-900">
+              <div className="flex items-center justify-between rounded-lg bg-[#F8FAFC] p-3 text-sm">
+                <span className="text-[#64748B]">Ticket Category</span>
+                <span className="font-semibold text-[#1E293B]">
                   {selectedParticipant.ticketCategoryName}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3 text-sm">
-                <span className="text-slate-500">Status</span>
-                <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+              <div className="flex items-center justify-between rounded-lg bg-[#F8FAFC] p-3 text-sm">
+                <span className="text-[#64748B]">Status</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-[#16A34A]">
                   <CheckCircle2 className="h-4 w-4" />
                   {selectedParticipant.status}
                 </span>
               </div>
 
-              <h4 className="pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <h4 className="pt-2 text-xs font-semibold uppercase tracking-wider text-[#64748B]">
                 Form Responses
               </h4>
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {(selectedParticipant.answers || []).map((ans) => (
                   <div key={ans.fieldId} className="p-3">
-                    <p className="text-xs font-medium text-slate-500">{ans.label}</p>
-                    <p className="mt-0.5 text-sm font-medium text-slate-900">
+                    <p className="text-xs font-medium text-[#64748B]">{ans.label}</p>
+                    <p className="mt-0.5 text-sm font-medium text-[#1E293B]">
                       {Array.isArray(ans.value)
                         ? ans.value.join(', ') || '—'
                         : typeof ans.value === 'boolean'

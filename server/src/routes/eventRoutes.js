@@ -18,9 +18,11 @@ router.use(authenticateOrg);
 const eventMediaUpload = uploadImage.fields([
   { name: 'banner', maxCount: 1 },
   { name: 'logo', maxCount: 1 },
+  { name: 'photos', maxCount: 8 },
 ]);
 
 router.post('/upload', uploadImage.single('image'), eventController.uploadAsset);
+router.delete('/media', eventController.deleteAsset);
 
 router.post('/', eventMediaUpload, validateBody(createOrUpdateEventSchema), eventController.createEvent);
 router.get('/', eventController.listEvents);

@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Lock, Ticket } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Lock, Sparkles, Ticket } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fetchPublicEvent, submitPublicRegistration } from '../../services/publicService';
 import { getErrorMessage } from '../../services/api';
 import { LoadingState } from '../../components/LoadingState';
 import { LandingPageRenderer } from '../../components/LandingPageRenderer';
 import { DynamicFieldInput } from '../../components/DynamicFieldInput';
+import { PageNavigation } from '../../components/PageNavigation';
 import { formatDateTime } from '../../utils/formatters';
-
-const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
-const PHONE_REGEX = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,16}$/;
+import { EMAIL_REGEX, PHONE_REGEX } from '../../utils/validators';
 
 export function PublicEventPage() {
   const { slug } = useParams();
@@ -45,21 +44,41 @@ export function PublicEventPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  const topBar = (
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+        <PageNavigation fallbackTo="/" />
+        <Link to="/" className="flex items-center gap-2 text-sm font-bold text-[#14213D]">
+          <Sparkles className="h-4 w-4 text-[#2563EB]" />
+          <span>EventHub</span>
+        </Link>
+      </div>
+    </header>
+  );
+
   if (loading) {
     return <LoadingState fullScreen message="Loading event page..." />;
   }
 
   if (notFoundError || !event) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 text-center">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
-            <AlertCircle className="h-6 w-6" />
+      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#1E293B]">
+        {topBar}
+        <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#DC2626]">
+              <AlertCircle className="h-6 w-6" />
+            </div>
+            <h1 className="text-xl font-bold text-[#14213D]">Event Not Available</h1>
+            <p className="mt-2 text-sm text-[#64748B]">
+              {notFoundError || 'This event is either unpublished or does not exist.'}
+            </p>
+            <div className="mt-6 flex justify-center">
+              <Link to="/" className="btn-primary">
+                Go to Homepage
+              </Link>
+            </div>
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Event Not Available</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            {notFoundError || 'This event is either unpublished or does not exist.'}
-          </p>
         </div>
       </div>
     );
@@ -145,13 +164,13 @@ export function PublicEventPage() {
   };
 
   const theme = event.landingPageConfig?.theme || {};
-  const primaryColor = theme.primaryColor || '#4F46E5';
+  const primaryColor = theme.primaryColor || '#14213D';
   const surfaceColor = theme.surfaceColor || '#FFFFFF';
 
   const registrationCard = (
     <div
       style={{ backgroundColor: surfaceColor }}
-      className="rounded-2xl border border-slate-200 p-6 shadow-md sm:p-8"
+      className="rounded-2xl border border-slate-200 p-6 shadow-sm sm:p-8"
     >
       <div className="mb-6 flex flex-col gap-2 border-b border-slate-200/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -162,7 +181,7 @@ export function PublicEventPage() {
             Select a free pass and complete your details below.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-[#1E293B]">
           {event.remainingSeats} / {event.maxRegistrations} seats remaining
         </span>
       </div>
@@ -185,7 +204,7 @@ export function PublicEventPage() {
           <div>
             <label className="mb-2.5 flex items-center gap-2 text-sm font-semibold">
               <Ticket className="h-4 w-4" style={{ color: primaryColor }} />
-              Select Free Ticket Category <span className="text-rose-500">*</span>
+              Select Free Ticket Category <span className="text-[#DC2626]">*</span>
             </label>
             <div className="grid gap-3 sm:grid-cols-2">
               {event.ticketCategories.map((cat) => {
@@ -213,16 +232,16 @@ export function PublicEventPage() {
                     }}
                     className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
                       isSelected
-                        ? 'border-2 bg-indigo-50/40 shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-2 bg-[#EFF6FF]/60 shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                     } ${!isAvailable ? 'cursor-not-allowed opacity-55' : ''}`}
                     style={isSelected ? { borderColor: primaryColor } : undefined}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <p className="font-bold text-slate-900">{cat.name}</p>
+                        <p className="font-bold text-[#1E293B]">{cat.name}</p>
                         {cat.description && (
-                          <p className="mt-0.5 text-xs text-slate-500">{cat.description}</p>
+                          <p className="mt-0.5 text-xs text-[#64748B]">{cat.description}</p>
                         )}
                       </div>
                       {isSelected && (
@@ -231,12 +250,12 @@ export function PublicEventPage() {
                     </div>
 
                     <div className="mt-3 flex items-center justify-between text-xs">
-                      <span className="font-bold text-emerald-700">FREE</span>
+                      <span className="font-bold text-[#16A34A]">FREE</span>
                       <span
                         className={`rounded-full px-2 py-0.5 font-semibold ${
                           isAvailable
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600'
+                            ? 'bg-green-50 text-[#16A34A]'
+                            : 'bg-slate-100 text-[#64748B]'
                         }`}
                       >
                         {statusBadge}
@@ -247,13 +266,13 @@ export function PublicEventPage() {
               })}
             </div>
             {fieldErrors.ticketCategoryId && (
-              <p className="mt-1 text-xs text-rose-600">{fieldErrors.ticketCategoryId}</p>
+              <p className="mt-1 text-xs font-medium text-[#DC2626]">{fieldErrors.ticketCategoryId}</p>
             )}
           </div>
 
           {/* Dynamic Form Fields */}
-          <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 text-slate-900">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500">
+          <div className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-5 text-[#1E293B]">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-[#64748B]">
               Participant Details
             </h3>
 
@@ -274,9 +293,9 @@ export function PublicEventPage() {
               <div>
                 <label
                   htmlFor="fallbackEmail"
-                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                  className="mb-1.5 block text-sm font-medium text-[#1E293B]"
                 >
-                  Confirmation Email Address <span className="text-rose-500">*</span>
+                  Confirmation Email Address <span className="text-[#DC2626]">*</span>
                 </label>
                 <input
                   id="fallbackEmail"
@@ -287,10 +306,12 @@ export function PublicEventPage() {
                     setFieldErrors((prev) => ({ ...prev, fallbackEmail: undefined }));
                   }}
                   placeholder="you@example.com"
-                  className="input-base"
+                  className={`input-base ${fieldErrors.fallbackEmail ? 'input-error' : ''}`}
                 />
                 {fieldErrors.fallbackEmail && (
-                  <p className="mt-1 text-xs text-rose-600">{fieldErrors.fallbackEmail}</p>
+                  <p className="mt-1 text-xs font-medium text-[#DC2626]">
+                    {fieldErrors.fallbackEmail}
+                  </p>
                 )}
               </div>
             )}
@@ -300,7 +321,7 @@ export function PublicEventPage() {
             type="submit"
             disabled={submitting}
             style={{ backgroundColor: primaryColor }}
-            className="w-full rounded-xl px-6 py-3.5 text-sm font-bold text-white shadow-md transition hover:opacity-95 disabled:opacity-60"
+            className="w-full rounded-xl px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-60"
           >
             {submitting ? 'Confirming Registration...' : 'Complete Free Registration'}
           </button>
@@ -313,6 +334,7 @@ export function PublicEventPage() {
     <LandingPageRenderer
       event={event}
       config={event.landingPageConfig}
+      topBarSlot={topBar}
       registrationSlot={registrationCard}
     />
   );

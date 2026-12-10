@@ -32,6 +32,14 @@ const organizationSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    logoPublicId: {
+      type: String,
+      default: '',
+    },
+    logo: {
+      imageUrl: { type: String, default: '' },
+      publicId: { type: String, default: '' },
+    },
     description: {
       type: String,
       default: '',

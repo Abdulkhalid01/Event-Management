@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s./0-9]{6,16}$/;
+import { PHONE_REGEX } from '../utils/identifiers.js';
 
 export const createOrUpdateEventSchema = z.object({
   title: z
@@ -43,7 +42,7 @@ export const createOrUpdateEventSchema = z.object({
   contactPhone: z
     .string({ required_error: 'Contact phone is required' })
     .trim()
-    .regex(phoneRegex, 'Please provide a valid contact phone number'),
+    .regex(PHONE_REGEX, 'Please provide a valid contact phone number'),
   maxRegistrations: z.coerce
     .number()
     .int()
@@ -59,6 +58,7 @@ const sectionSchema = z.object({
   subtitle: z.string().trim().max(240).optional().default(''),
   content: z.string().trim().max(4000).optional().default(''),
   imageUrl: z.string().trim().optional().default(''),
+  publicId: z.string().trim().optional().default(''),
   items: z.array(z.any()).optional().default([]),
   isVisible: z.boolean().optional().default(true),
 });
@@ -68,6 +68,7 @@ export const landingPageSchema = z.object({
   description: z.string().trim().max(5000).optional().default(''),
   highlights: z.array(z.string().trim().max(200)).max(12).optional().default([]),
   bannerUrl: z.string().trim().optional().default(''),
+  bannerPublicId: z.string().trim().optional().default(''),
   theme: z.object({
     primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Invalid primary color').default('#4F46E5'),
     accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Invalid accent color').default('#0EA5E9'),

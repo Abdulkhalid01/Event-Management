@@ -23,14 +23,15 @@ export function LandingPageRenderer({
   event,
   config,
   isPreview = false,
+  topBarSlot = null,
   registrationSlot = null,
 }) {
   const theme = config?.theme || {};
-  const primaryColor = theme.primaryColor || '#4F46E5';
-  const accentColor = theme.accentColor || '#0EA5E9';
+  const primaryColor = theme.primaryColor || '#14213D';
+  const accentColor = theme.accentColor || '#2563EB';
   const backgroundColor = theme.backgroundColor || '#F8FAFC';
   const surfaceColor = theme.surfaceColor || '#FFFFFF';
-  const textColor = theme.textColor || '#0F172A';
+  const textColor = theme.textColor || '#1E293B';
   const fontFamily = FONT_FAMILY_MAP[theme.fontFamily] || FONT_FAMILY_MAP.Inter;
   const radiusClass = getButtonRadiusClass(theme.buttonStyle);
 
@@ -49,13 +50,13 @@ export function LandingPageRenderer({
       style={{ backgroundColor, color: textColor, fontFamily }}
       className="min-h-screen transition-colors"
     >
+      {topBarSlot}
+
       {/* Hero Banner */}
       <header
         className="relative overflow-hidden text-white"
         style={{
-          background: bannerSrc
-            ? '#0f172a'
-            : `linear-gradient(135deg, ${primaryColor}, ${accentColor})`,
+          backgroundColor: bannerSrc ? '#14213D' : primaryColor,
         }}
       >
         {bannerSrc && (
@@ -63,12 +64,12 @@ export function LandingPageRenderer({
             <img
               src={bannerSrc}
               alt={config?.heading || event?.title}
-              className="absolute inset-0 h-full w-full object-cover opacity-45"
+              className="absolute inset-0 h-full w-full object-cover opacity-40"
             />
             <div
               className="absolute inset-0"
               style={{
-                background: `linear-gradient(135deg, ${primaryColor}CC, #0f172aCC)`,
+                backgroundColor: `${primaryColor}CC`,
               }}
             />
           </>
@@ -197,6 +198,7 @@ export function LandingPageRenderer({
                   <img
                     src={getMediaUrl(section.imageUrl)}
                     alt={section.title}
+                    loading="lazy"
                     className="h-48 w-full rounded-xl object-cover shadow-sm"
                   />
                 </div>
@@ -339,6 +341,39 @@ export function LandingPageRenderer({
               )}
           </section>
         ))}
+
+        {/* Event Photos Gallery */}
+        {Array.isArray(event?.images) && event.images.length > 0 && (
+          <section
+            style={{ backgroundColor: surfaceColor }}
+            className="rounded-2xl border border-slate-200/80 p-6 shadow-sm sm:p-8"
+          >
+            <span
+              className="text-xs font-bold uppercase tracking-wider"
+              style={{ color: accentColor }}
+            >
+              Gallery
+            </span>
+            <h2 className="mt-1 text-2xl font-bold" style={{ color: primaryColor }}>
+              Event Photos
+            </h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {event.images.map((img, idx) => (
+                <div
+                  key={img.publicId || img.imageUrl || idx}
+                  className="overflow-hidden rounded-xl border border-slate-200/70 bg-slate-50"
+                >
+                  <img
+                    src={getMediaUrl(img.imageUrl)}
+                    alt={`${event?.title || 'Event'} photo ${idx + 1}`}
+                    loading="lazy"
+                    className="h-48 w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Ticket & Registration Section */}
         {registrationSlot && (
