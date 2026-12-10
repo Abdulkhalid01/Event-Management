@@ -35,8 +35,8 @@ export function AuthProvider({ children }) {
     loadSession();
   }, [loadSession]);
 
-  const register = async (formData) => {
-    const { organization: org, token } = await registerOrganization(formData);
+  const register = async (formData, onUploadProgress) => {
+    const { organization: org, token } = await registerOrganization(formData, onUploadProgress);
     localStorage.setItem('org_token', token);
     setOrganization(org);
     return org;

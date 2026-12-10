@@ -5,11 +5,17 @@ import { ensureSeedAdmin } from './services/adminService.js';
 
 async function startServer() {
   try {
+    if (env.nodeEnv === 'production' && env.allowedOrigins.length === 0) {
+      console.warn(
+        '[CORS] Warning: CLIENT_URL / FRONTEND_URL is not set in production. Browser requests from Vercel will be blocked.'
+      );
+    }
+
     await connectDB(env.mongodbUri);
     await ensureSeedAdmin();
 
-    app.listen(env.port, () => {
-      console.log(`Server running on http://localhost:${env.port} (${env.nodeEnv})`);
+    app.listen(env.port, '0.0.0.0', () => {
+      console.log(`Server running on http://0.0.0.0:${env.port} (${env.nodeEnv})`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

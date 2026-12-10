@@ -1,11 +1,30 @@
 import axios from 'axios';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+function normalizeApiBaseUrl(rawUrl) {
+  const trimmed = typeof rawUrl === 'string' ? rawUrl.trim().replace(/\/+$/, '') : '';
+  if (!trimmed) return '/api';
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+export const API_BASE_URL = normalizeApiBaseUrl(
+  import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL
+);
+
+const isInvalidProdApiUrl =
+  import.meta.env.PROD &&
+  (API_BASE_URL === '/api' || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(API_BASE_URL));
+
+if (isInvalidProdApiUrl) {
+  console.error(
+    '[API Config] VITE_API_BASE_URL is not configured for production. Set VITE_API_BASE_URL in Vercel to your HTTPS Render backend URL (e.g. https://your-api.onrender.com/api).'
+  );
+}
 
 function createApiClient(tokenKey, skipCleanupPaths = []) {
   const instance = axios.create({
     baseURL: API_BASE_URL,
     withCredentials: true,
+    timeout: 45000,
   });
 
   instance.interceptors.request.use((config) => {
@@ -52,7 +71,23 @@ export function buildMultipartConfig(onUploadProgress) {
 }
 
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  return error?.response?.data?.message || error?.message || fallback;
+  if (error?.response?.data?.message) {
+    return error.response.data.message;
+  }
+
+  if (!error?.response) {
+    if (error?.code === 'ECONNABORTED') {
+      return 'Request timed out. The server may be waking up—please try again in a few seconds.';
+    }
+    if (isInvalidProdApiUrl) {
+      return 'API URL is not configured for production. Set VITE_API_BASE_URL in Vercel to your Render backend URL and redeploy.';
+    }
+    if (error?.message === 'Network Error' || error?.code === 'ERR_NETWORK') {
+      return 'Cannot connect to the server. Verify the backend is running, CORS allows this domain, and your HTTPS API URL is set.';
+    }
+  }
+
+  return error?.message || fallback;
 }
 
 export default api;

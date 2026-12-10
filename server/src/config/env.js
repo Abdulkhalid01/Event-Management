@@ -7,15 +7,37 @@ const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+function parseOrigins(...values) {
+  const origins = values
+    .flatMap((val) => (val ? String(val).split(',') : []))
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return [...new Set(origins)];
+}
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+const configuredOrigins = parseOrigins(
+  process.env.CLIENT_URL,
+  process.env.FRONTEND_URL,
+  process.env.CORS_ORIGINS
+);
+const allowedOrigins =
+  configuredOrigins.length > 0
+    ? configuredOrigins
+    : nodeEnv !== 'production'
+      ? ['http://localhost:5173']
+      : [];
+
 const env = {
   port: Number(process.env.PORT) || 5000,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   mongodbUri: process.env.MONGODB_URI?.trim() || '',
   mongodbDbName: process.env.MONGODB_DB_NAME?.trim() || 'event_management_platform',
   jwtSecret: process.env.JWT_SECRET || 'dev_org_jwt_secret_change_in_production_2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   adminJwtSecret: process.env.ADMIN_JWT_SECRET || 'dev_admin_jwt_secret_change_in_production_2026',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: allowedOrigins[0] || '',
+  allowedOrigins,
   serverUrl: process.env.SERVER_URL || 'http://localhost:5000',
   smtp: {
     host: process.env.SMTP_HOST || '',

@@ -2,9 +2,11 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import env from './config/env.js';
 import { uploadDir } from './middleware/upload.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { ApiError } from './utils/ApiError.js';
 
 import authRoutes from './routes/authRoutes.js';
 import organizationRoutes from './routes/organizationRoutes.js';
@@ -23,22 +25,27 @@ app.use(
   })
 );
 
-const allowedOrigins = env.clientUrl
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin) {
+      return callback(null, true);
+    }
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin) || env.nodeEnv !== 'production') {
-        return callback(null, true);
-      }
-      return callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
-  })
-);
+    const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+    if (env.allowedOrigins.includes(normalizedOrigin) || env.nodeEnv !== 'production') {
+      return callback(null, true);
+    }
+
+    return callback(new ApiError(403, `CORS origin not allowed: ${normalizedOrigin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  optionsSuccessStatus: 204,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
@@ -48,7 +55,14 @@ app.use(cookieParser());
 app.use('/uploads', express.static(uploadDir));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ success: true, message: 'Event Management Platform API is healthy' });
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    message: dbReady
+      ? 'Event Management Platform API is healthy'
+      : 'API is running, waiting for database connection',
+    database: dbReady ? mongoose.connection.name : 'disconnected',
+  });
 });
 
 app.use('/api/auth', authRoutes);

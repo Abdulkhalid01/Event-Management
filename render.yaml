@@ -5,18 +5,21 @@ services:
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
       - key: MONGODB_URI
         sync: false
+      - key: MONGODB_DB_NAME
+        value: event_management_platform
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_JWT_SECRET
         generateValue: true
       - key: CLIENT_URL
+        sync: false
+      - key: FRONTEND_URL
         sync: false
       - key: SMTP_HOST
         sync: false
