@@ -15,7 +15,7 @@ async function startServer() {
     await ensureSeedAdmin();
 
     app.listen(env.port, '0.0.0.0', () => {
-      console.log(`Server running on http://0.0.0.0:${env.port} (${env.nodeEnv})`);
+      console.log(`Server running on http://localhost:${env.port}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);
